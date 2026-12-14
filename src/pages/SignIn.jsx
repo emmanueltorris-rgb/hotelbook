@@ -1,21 +1,17 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import GoogleAuth from '../components/GoogleAuth';
 import {
   Mail,
   Lock,
   Loader2,
   Eye,
-  EyeOff,
-  Apple,
-  ArrowRight
+  EyeOff
 } from 'lucide-react';
-import { signInWithEmail, signInWithApple } from '../utils/authService';
 
 function SignIn() {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login, signIn, signInWithGoogle } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({ email: '', password: '' });
@@ -57,15 +53,8 @@ function SignIn() {
     setSubmitError('');
 
     try {
-      const result = await signInWithEmail(formData.email, formData.password);
+      await signIn(formData.email, formData.password);
 
-      if (!result.success) {
-        setSubmitError(result.error);
-        setIsLoading(false);
-        return;
-      }
-
-      login(result.user);
       navigate('/');
     } catch (error) {
       setSubmitError('Failed to sign in. Please try again.');
@@ -73,23 +62,13 @@ function SignIn() {
     }
   };
 
-  const handleAppleSignIn = async () => {
+  const handleGoogleSignIn = async () => {
     setIsLoading(true);
     setSubmitError('');
-
     try {
-      const result = await signInWithApple();
-
-      if (!result.success) {
-        setSubmitError(result.error);
-        setIsLoading(false);
-        return;
-      }
-
-      login(result.user);
-      navigate('/');
+      await signInWithGoogle();
     } catch (error) {
-      setSubmitError('Apple sign in failed. Please try again.');
+      setSubmitError(error.message || 'Google sign in failed. Please try again.');
       setIsLoading(false);
     }
   };
@@ -111,15 +90,12 @@ function SignIn() {
 
           <div className="px-8 py-8">
             <div className="space-y-3 mb-6">
-              <GoogleAuth />
-
               <button
-                onClick={handleAppleSignIn}
+                onClick={handleGoogleSignIn}
                 disabled={isLoading}
                 className="w-full flex items-center justify-center gap-3 rounded-2xl bg-black px-4 py-3 text-sm font-semibold text-white transition hover:bg-gray-900 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <Apple className="h-5 w-5" />
-                Continue with Apple
+                Continue with Google
               </button>
             </div>
 

@@ -1,13 +1,11 @@
 import { createContext, useContext, useState, useEffect } from 'react';
+import { supabase } from '../utils/supabaseClient';
 
 const BookingContext = createContext();
 
 export function BookingProvider({ children }) {
   // Load from localStorage on init
-  const [bookings, setBookings] = useState(() => {
-    const saved = localStorage.getItem('hotel_bookings');
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [bookings, setBookings] = useState([]);
 
   const [currentBooking, setCurrentBooking] = useState(null);
   const [cart, setCart] = useState(() => {
@@ -21,11 +19,6 @@ export function BookingProvider({ children }) {
     location: 'all',
     searchQuery: ''
   });
-
-  // Persist bookings to localStorage
-  useEffect(() => {
-    localStorage.setItem('hotel_bookings', JSON.stringify(bookings));
-  }, [bookings]);
 
   // Persist cart to localStorage
   useEffect(() => {
@@ -121,6 +114,50 @@ export function BookingProvider({ children }) {
     tax: cart.reduce((sum, item) => sum + item.totalAmount * 0.16, 0), // 16% VAT
     total: cart.reduce((sum, item) => sum + item.totalAmount * 1.16, 0)
   };
+
+  useEffect(() => {
+    let active = true;
+
+    const loadBookings = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!active) return;
+      if (!user) {
+        setBookings([]);
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from('bookings')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
+
+      if (!active) return;
+      setBookings(error ? [] : (data || []).map(booking => ({
+        ...booking,
+        bookingId: booking.id,
+        roomId: booking.room_id,
+        checkIn: booking.check_in,
+        checkOut: booking.check_out,
+        guests: booking.guests,
+        totalAmount: booking.total_kes,
+        mpesaReceiptNumber: booking.mpesa_receipt,
+        phone: booking.phone_number,
+        createdAt: booking.created_at,
+      })));
+    };
+
+    loadBookings();
+    const { data: subscription } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') setBookings([]);
+      else loadBookings();
+    });
+
+    return () => {
+      active = false;
+      subscription.subscription.unsubscribe();
+    };
+  }, []);
 
   const value = {
     bookings,

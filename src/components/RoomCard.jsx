@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Star, Users, MapPin, Wifi, Tv, Check } from 'lucide-react';
 import { formatCurrency } from '../utils';
-import { updateRoomStatus } from '../utils/api';
 
 function RoomCard({ room, status }) {
   const [currentStatus, setCurrentStatus] = useState(status || room.status);

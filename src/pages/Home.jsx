@@ -20,32 +20,9 @@ function Home() {
     try {
       setLoading(true);
       setError(null);
-      
-      // Try to fetch from API first
-      try {
-        const data = await fetchRooms();
-        // Ensure data is an array, if not extract rooms property
-        const roomsArray = Array.isArray(data) ? data : (data?.rooms || []);
-        if (roomsArray.length > 0) {
-          setRooms(roomsArray);
-          return; // Success
-        }
-      } catch (apiErr) {
-        console.error('API fetch failed, trying fallback:', apiErr);
-      }
-
-      // Fallback: load directly from db.json
-      const response = await fetch('/db.json');
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const dbData = await response.json();
-      const roomsArray = dbData.rooms || [];
-      
-      if (roomsArray.length === 0) {
-        setError('No rooms available at this time.');
-      } else {
-        setRooms(roomsArray);
-        setError(null);
-      }
+      const roomsArray = await fetchRooms();
+      if (!roomsArray.length) setError('No rooms available at this time.');
+      else setRooms(roomsArray);
     } catch (err) {
       console.error('Error loading rooms:', err);
       setError('Failed to load rooms. Please try again later.');

@@ -13,11 +13,10 @@ import {
   User as UserIcon,
   CheckCircle2
 } from 'lucide-react';
-import { signUpWithEmail, signInWithApple } from '../utils/authService';
 
 function SignUp() {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login, signUp, signInWithGoogle } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -92,28 +91,9 @@ function SignUp() {
     setSubmitError('');
 
     try {
-      const result = await signUpWithEmail(
-        formData.email,
-        formData.password,
-        formData.fullName
-      );
-
-      if (!result.success) {
-        setSubmitError(result.error);
-        setIsLoading(false);
-        return;
-      }
-
-      // Log in the user after successful sign-up
-      login(result.user);
-      
-      // Show success message
+      await signUp(formData.email, formData.password, formData.fullName);
       setSignUpSuccess(true);
-      
-      // Redirect after 2 seconds
-      setTimeout(() => {
-        navigate('/');
-      }, 2000);
+      setTimeout(() => navigate('/'), 2000);
     } catch (err) {
       setSubmitError('Failed to create account. Please try again.');
       setIsLoading(false);
@@ -123,23 +103,21 @@ function SignUp() {
   const handleAppleSignUp = async () => {
     setIsLoading(true);
     setSubmitError('');
-
     try {
-      const result = await signInWithApple();
-
-      if (!result.success) {
-        setSubmitError(result.error);
-        setIsLoading(false);
-        return;
-      }
-
-      login(result.user);
-      setSignUpSuccess(true);
-      setTimeout(() => {
-        navigate('/');
-      }, 2000);
+      await signInWithGoogle();
     } catch (err) {
-      setSubmitError('Apple sign up failed. Please try again.');
+      setSubmitError(err.message || 'Google sign up failed. Please try again.');
+      setIsLoading(false);
+    }
+  };
+
+  const handleGoogleSignUp = async () => {
+    setIsLoading(true);
+    setSubmitError('');
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      setSubmitError(err.message || 'Google sign up failed. Please try again.');
       setIsLoading(false);
     }
   };

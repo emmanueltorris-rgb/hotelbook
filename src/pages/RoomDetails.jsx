@@ -61,36 +61,9 @@ function RoomDetails() {
       try {
         setLoading(true);
         setError(null);
-        
-        console.log('Loading room with id:', id);
-        
-        // Try to fetch from API first
-        try {
-          const data = await fetchRoomById(id);
-          console.log('API response:', data);
-          if (data && data.id) {
-            setRoom(data);
-            return; // Success
-          }
-        } catch (apiErr) {
-          console.error('API fetch failed, trying fallback:', apiErr);
-        }
-
-        // Fallback: load from db.json
-        console.log('Trying fallback fetch...');
-        const response = await fetch('/db.json');
-        console.log('Fallback response status:', response.status);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const dbData = await response.json();
-        console.log('db.json data:', dbData);
-        const foundRoom = dbData.rooms && dbData.rooms.find(r => String(r.id) === String(id));
-        console.log('Found room:', foundRoom);
-        
-        if (foundRoom) {
-          setRoom(foundRoom);
-        } else {
-          setError('Room not found.');
-        }
+        const data = await fetchRoomById(id);
+        if (data?.id) setRoom(data);
+        else setError('Room not found.');
       } catch (err) {
         console.error('Error loading room:', err);
         setError('Failed to load room details.');

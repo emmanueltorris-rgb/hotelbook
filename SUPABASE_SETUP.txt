@@ -1,0 +1,89 @@
+HOTELBOOK - SUPABASE SETUP
+
+1. CREATE A SUPABASE PROJECT
+- Open https://supabase.com/dashboard
+- Create a new project
+- Note your Project URL and anon/public key
+
+2. FRONTEND ENVIRONMENT VARIABLES
+Copy .env.example to .env and set:
+
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+
+Restart the Vite development server after changing environment variables.
+
+3. APPLY THE DATABASE MIGRATION
+In the Supabase Dashboard:
+- Open SQL Editor
+- Open or copy supabase/migrations/001_init_hotelbook.sql
+- Run the migration
+
+This creates:
+- profiles
+- rooms
+- bookings
+- mpesa_logs
+
+It also enables Row Level Security and creates the auth.users profile trigger.
+
+The designated administrator email is:
+torrisemanuel@gmail.com
+
+4. CONFIGURE GOOGLE AUTHENTICATION
+In Supabase Dashboard:
+- Open Authentication > Providers
+- Enable Google
+- Add the Google OAuth client ID and client secret
+- Add the local redirect URL:
+  http://localhost:5173/
+- Add the deployed-site redirect URL if used:
+  https://your-domain/
+
+Also add both redirect URLs under Authentication > URL Configuration.
+
+5. DEPLOY EDGE FUNCTIONS
+From the project directory:
+
+npx supabase login
+npx supabase link --project-ref YOUR_PROJECT_REF
+npx supabase functions deploy mpesa-stk-push
+npx supabase functions deploy mpesa-callback --no-verify-jwt
+npx supabase functions deploy admin-operations
+
+MPESA-CALLBACK should be deployed without JWT verification because Safaricom calls it directly.
+
+6. SET EDGE FUNCTION SECRETS
+
+npx supabase secrets set MPESA_CONSUMER_KEY=your_daraja_consumer_key
+npx supabase secrets set MPESA_CONSUMER_SECRET=your_daraja_consumer_secret
+npx supabase secrets set MPESA_PASSKEY=your_daraja_passkey
+npx supabase secrets set MPESA_SHORTCODE=174379
+npx supabase secrets set MPESA_ENVIRONMENT=sandbox
+npx supabase secrets set MPESA_CALLBACK_URL=https://YOUR_PROJECT_REF.supabase.co/functions/v1/mpesa-callback
+
+npx supabase secrets set BLESSED_TEXTS_API_KEY=your_blessedtexts_api_key
+npx supabase secrets set BLESSED_TEXTS_SENDER_ID=BLESSEDTEXT
+npx supabase secrets set BLESSED_TEXTS_ENDPOINT=https://sms.blessedtexts.com/api/sms/v1/sendsms
+
+For production Daraja, set MPESA_ENVIRONMENT=production and use production credentials.
+
+7. RUN THE APPLICATION
+
+npm install
+npm run dev
+
+Open the Vite URL shown in the terminal.
+
+8. ADMINISTRATOR ACCESS
+The profile trigger automatically assigns admin role to:
+torrisemanuel@gmail.com
+
+Any other new user receives guest role.
+Admins can upgrade or demote users from the HotelBook Manage Users panel, subject to RLS permissions.
+
+9. SECURITY NOTES
+- Never expose the Supabase service_role key in frontend code or Vite environment variables.
+- Never store Daraja or BlessedTexts secrets in PostgreSQL tables or db.json.
+- Keep SUPABASE_SERVICE_ROLE_KEY only in Supabase Edge Function secrets.
+- Keep M-Pesa credentials and BlessedTexts credentials only as Edge Function secrets.

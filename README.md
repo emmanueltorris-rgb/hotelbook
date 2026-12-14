@@ -40,13 +40,9 @@ A high-performance React application for browsing hotel rooms, filtering by pref
 - **Axios** for API requests
 
 ### Backend
-- **Node.js** with Express
-- **M-Pesa Daraja API** integration
+- **Supabase** for database and authentication
+- **Supabase Edge Functions** for M-Pesa and BlessedTexts integration
 - **CORS** enabled for cross-origin requests
-
-### Database
-- **json-server** for rapid REST API development
-- **LocalStorage** for client-side persistence
 
 ## Project Structure
 
@@ -73,11 +69,16 @@ hotel-booking-app/
 │   ├── App.jsx                 # Main app with routing
 │   ├── main.jsx                # Entry point
 │   └── index.css               # Tailwind directives + custom styles
-├── server/
-│   ├── mpesa-gateway.js        # Express M-Pesa server
-│   ├── package.json            # Server dependencies
+├── supabase/
+│   ├── migrations/
+│   │   └── 001_init_hotelbook.sql # Database schema and initial data
+│   ├── functions/
+│   │   ├── mpesa-stk-push/    # M-Pesa STK Push function
+│   │   ├── mpesa-callback/    # M-Pesa callback receiver
+│   │   └── admin-operations/  # Admin operations function
+│   ├── storage/
+│   │   └── receipts/          # Receipt storage (if applicable)
 │   └── .env.example            # Environment template
-├── db.json                     # Room & booking database
 ├── package.json                # Frontend dependencies
 ├── vite.config.js              # Vite configuration
 ├── tailwind.config.js          # Tailwind theme config
@@ -90,6 +91,7 @@ hotel-booking-app/
 - Node.js (v16 or higher)
 - npm or yarn
 - Git
+- Supabase account
 
 ### Step 1: Install Frontend Dependencies
 ```bash
@@ -97,40 +99,52 @@ cd hotel-booking-app
 npm install
 ```
 
-### Step 2: Install Server Dependencies
-```bash
-cd server
-npm install
-cd ..
-```
+### Step 2: Supabase Setup
+1. **Create a Supabase Project**
+   - Go to [Supabase](https://supabase.com) and create a new project
+   - Note your `SUPABASE_URL` and `SUPABASE_ANON_KEY`
 
-### Step 3: Install json-server (Global)
-```bash
-npm install -g json-server
-```
+2. **Configure Environment Variables**
+   ```bash
+   cd supabase
+   cp .env.example .env
+   ```
+   Edit `.env` with your Supabase credentials:
+   ```env
+   VITE_SUPABASE_URL=https://your-project-ref.supabase.co
+   VITE_SUPABASE_ANON_KEY=your_anon_key
+   ```
 
-### Step 4: Start json-server (Database)
-```bash
-# In a new terminal
-json-server --watch db.json --port 3001
-```
+3. **Run SQL Migrations**
+   - Open Supabase SQL editor
+   - Run the migration file: `supabase/migrations/001_init_hotelbook.sql`
 
-### Step 5: Start M-Pesa Gateway Server
-```bash
-# In a new terminal
-cd server
-npm start
-# Or with nodemon for development:
-npm run dev
-```
+4. **Deploy Edge Functions**
+   ```bash
+   supabase functions deploy mpesa-stk-push
+   supabase functions deploy mpesa-callback --no-verify-jwt
+   supabase functions deploy admin-operations
+   ```
 
-### Step 6: Start React Frontend
+5. **Set Edge Function Secrets**
+   ```bash
+   supabase secrets set MPESA_CONSUMER_KEY=...
+   supabase secrets set MPESA_CONSUMER_SECRET=...
+   supabase secrets set MPESA_PASSKEY=...
+   supabase secrets set MPESA_SHORTCODE=...
+   supabase secrets set MPESA_CALLBACK_URL=https://<project>.supabase.co/functions/v1/mpesa-callback
+   supabase secrets set MPESA_ENVIRONMENT=sandbox
+   supabase secrets set BLESSED_TEXTS_API_KEY=...
+   supabase secrets set BLESSED_TEXTS_SENDER_ID=...
+   ```
+
+### Step 3: Start React Frontend
 ```bash
 # In a new terminal (from project root)
 npm run dev
 ```
 
-### Step 7: Open in Browser
+### Step 4: Open in Browser
 Navigate to `http://localhost:3000`
 
 ## M-Pesa Integration
@@ -144,7 +158,7 @@ Navigate to `http://localhost:3000`
 
 2. **Configure Environment Variables**
    ```bash
-   cd server
+   cd supabase
    cp .env.example .env
    ```
    Edit `.env` with your credentials:
@@ -179,17 +193,16 @@ The app includes a **Simulation Mode** toggle in the payment modal. When enabled
 
 ## API Endpoints
 
-### M-Pesa Gateway (Port 5000)
+### Supabase Edge Functions
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/` | Server health check |
-| POST | `/api/mpesa/stkpush` | Initiate real STK Push |
+| GET | `/api/mpesa/stkpush` | Initiate real STK Push |
 | POST | `/api/mpesa/simulate` | Simulate STK Push (demo) |
 | POST | `/api/mpesa/callback` | M-Pesa callback receiver |
 | GET | `/api/mpesa/status/:id` | Check transaction status |
 | GET | `/api/mpesa/transactions` | List all transactions |
 
-### JSON Server (Port 3001)
+### Supabase RESTful APIs
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | GET | `/rooms` | List all rooms |
@@ -205,8 +218,12 @@ VITE_API_URL=http://localhost:5000
 VITE_JSON_SERVER_URL=http://localhost:3001
 ```
 
-### Backend (.env)
+### Supabase (.env)
 ```env
+# Supabase
+VITE_SUPABASE_URL=https://your-project-ref.supabase.co
+VITE_SUPABASE_ANON_KEY=your_anon_key
+
 # M-Pesa Daraja API
 MPESA_CONSUMER_KEY=your_consumer_key
 MPESA_CONSUMER_SECRET=your_consumer_secret
@@ -244,7 +261,7 @@ CALLBACK_URL=https://your-ngrok-url.ngrok-free.app/api/mpesa/callback
 - Real-time error feedback
 
 ### External API Integration
-- `json-server` for room and booking data
+- Supabase for room and booking data
 - Express server for M-Pesa STK Push
 - Polling mechanism for payment status
 
@@ -282,7 +299,7 @@ This project demonstrates mastery in:
 - **React Router**: Multi-page navigation with dynamic routes
 - **State Management**: Context API with useState/useEffect
 - **Controlled Forms**: Validated booking and payment forms
-- **External API**: json-server for data, Express for M-Pesa
+- **External API**: Supabase for data, Express for M-Pesa
 - **M-Pesa Integration**: Full STK Push flow with Daraja API
 - **Professional UI**: Tailwind CSS with responsive design
 - **Error Handling**: Graceful fallbacks and user feedback

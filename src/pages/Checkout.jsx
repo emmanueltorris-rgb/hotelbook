@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBooking } from '../context/BookingContext';
 import MpesaModal from '../components/MpesaModal';
-import { createBooking, updateRoomStatus } from '../utils/api';
 import { formatCurrency, formatDate } from '../utils';
 import {
   ShoppingCart,
@@ -67,10 +66,9 @@ function Checkout() {
         createdAt: new Date().toISOString()
       };
 
-      // Save to json-server
+      // Save to Supabase
       try {
         await createBooking(bookingData);
-        await updateRoomStatus(currentCartItem.roomId, 'booked');
       } catch (err) {
         console.error('Error saving to server:', err);
         // Continue anyway - we have localStorage backup

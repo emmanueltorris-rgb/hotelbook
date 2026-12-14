@@ -8,6 +8,8 @@ dist/
 .env
 .env.*
 server/.env
+server/secrets.enc
+server/secrets.enc.*
 
 # Logs
 *.log
@@ -22,3 +24,10 @@ yarn-error.log*
 .DS_Store
 .idea/
 .vscode/
+
+# Supabase local state
+supabase/.temp/
+
+# Removed legacy environment and backend artifacts
+server/
+db.json
